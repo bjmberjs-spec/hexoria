@@ -1,0 +1,4 @@
+Hexoria: Island Commanders
+Идея и исходная версия: пользователь (сделана в чате на телефоне).
+three.js r128 — MIT License, (c) 2010-2021 three.js authors, https://threejs.org
+Вся графика сделана кодом (геометрия three.js), сторонних моделей нет.
