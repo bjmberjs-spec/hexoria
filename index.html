@@ -106,6 +106,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#5ad2ea;font-family:
 .cmdcard .tx{flex:1;text-align:left;font-size:12px;color:#7a86a0}
 .cmdcard .tx b{display:block;font-size:17px;color:#26304a}
 .tabs{display:flex;gap:6px;margin:6px 0}
+.lvb{border:none;border-radius:12px;padding:7px 0 4px;font-family:inherit;font-weight:900;font-size:16px;background:#2f7cf6;color:#fff;box-shadow:0 4px 0 #1d4fb0;cursor:pointer;line-height:1}
+.lvb small{display:block;font-size:9px;color:#ffd23f;letter-spacing:-1px;height:10px;margin-top:2px}
+.lvb.boss{background:#7c3aed;box-shadow:0 4px 0 #5b21b6}
+.lvb.cur{background:#22c55e;box-shadow:0 4px 0 #15803d;animation:pulse .8s infinite alternate}
+.lvb:disabled{background:#cbd5e1;box-shadow:0 4px 0 #94a3b8;color:#64748b}
 .tabs button{flex:1;font-size:14px;padding:8px 6px;border-radius:12px}
 </style>
 </head>
@@ -138,23 +143,35 @@ html,body{width:100%;height:100%;overflow:hidden;background:#5ad2ea;font-family:
     <div class="cmdcard" id="mCmd"><div class="ic" id="mCmdI">🪖</div><div class="tx"><b id="mCmdN">Командир</b><span id="mCmdA"></span></div></div>
     <div class="row">
       <button class="btn" id="bCmds">🎖️ Командиры</button>
+      <button class="btn w" id="bMap" style="width:70px;flex:none">🗺️</button>
     </div>
     <div class="row">
       <button class="btn o" id="bShop">🛒 Улучшения</button>
       <button class="btn w" id="bSet" style="width:70px;flex:none">⚙️</button>
     </div>
-    <button class="btn v" id="bChest">▶ 🎁 Бесплатный сундук</button>
+    <div class="row"><button class="btn v" id="bChest">▶ 🎁 Бесплатный сундук</button><button class="btn g" id="bTasks" style="width:96px;flex:none">📋 💎<span id="mGems">0</span></button></div>
     <div class="lvcard" style="justify-content:center;gap:8px"><span class="coinbig">🪙</span><span class="n" id="mCoins">0</span></div>
   </div>
 </div>
 
 <div id="shop" class="screen hidden"><div class="panel"><h2>🛒 Улучшения</h2><div style="font-weight:900">🪙 <span id="sCoins">0</span></div><div id="shopList"></div><div class="col"><button class="btn s" id="bShopBack">Назад</button></div></div></div>
 
+<div id="mapS" class="screen hidden"><div class="panel" style="width:min(94vw,420px)"><h2 id="mapT">🗺️ Карта</h2>
+ <div class="row" style="align-items:center"><button class="btn w" id="mapPrev" style="width:56px">◀</button><div style="flex:1;font-weight:900" id="mapW"></div><button class="btn w" id="mapNext" style="width:56px">▶</button></div>
+ <div style="font-size:12px;color:#7a86a0;margin:6px 0" id="mapRule"></div>
+ <div id="mapGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px"></div>
+ <div class="col"><button class="btn s" id="mapBack">Назад</button></div></div></div>
+
+<div id="taskS" class="screen hidden"><div class="panel"><h2>📋 Задания</h2><div style="font-weight:900">🪙 <span id="tCoins">0</span> &nbsp; 💎 <span id="tGems">0</span></div>
+ <div class="tabs"><button class="btn" id="tabT">Задания дня</button><button class="btn w" id="tabG">💎 Лавка</button></div>
+ <div id="taskList"></div><div class="col"><button class="btn s" id="bTaskBack">Назад</button></div></div></div>
+
 <div id="cmdS" class="screen hidden"><div class="panel"><h2>🎖️ Командиры</h2><div style="font-weight:900">🪙 <span id="cCoins">0</span></div><div style="font-size:13px;color:#7a86a0;margin-top:4px">Выбери командира на бой. У каждого своя суперсила — кнопка в бою слева от самолёта.</div><div id="cmdList"></div><div class="col"><button class="btn s" id="bCmdBack">Назад</button></div></div></div>
 
 <div id="settings" class="screen hidden"><div class="panel"><h2>⚙️ Настройки</h2>
   <div class="set"><span>Графика</span><button class="btn w" id="sGfx">Авто</button></div>
   <div class="set"><span>Звук</span><button class="btn w" id="sSnd">Вкл</button></div>
+  <div class="set"><span>Музыка</span><button class="btn w" id="sMus">Вкл</button></div>
   <div class="set"><span>Вибрация</span><button class="btn w" id="sVib">Вкл</button></div>
   <div class="set" style="border:none"><span>Прогресс</span><button class="btn s" id="sReset">Сбросить</button></div>
   <div class="col"><button class="btn" id="bSetBack">Готово</button></div></div></div>
@@ -191,7 +208,7 @@ const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
 /* ================= SAVE ================= */
 const SKEY='hexoria_save_v1';
 const UPD={prod:0,start:0,power:0,strike:0,armor:0,heli:0,tower:0,cap:0,speed:0,upg:0,def:0,coin:0};
-const save={level:1,coins:0,up:Object.assign({},UPD),stars:{},gfx:'auto',sound:true,vib:true,tut:0,chestT:0,cmd:{sel:0,own:{0:1},lv:{0:1}},trial:-1};
+const save={level:1,coins:0,up:Object.assign({},UPD),stars:{},gfx:'auto',sound:true,vib:true,tut:0,chestT:0,cmd:{sel:0,own:{0:1},lv:{0:1}},trial:-1,gems:0,music:true,daily:{d:'',t:[],c:{},got:{},chest:0,gift:0}};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&typeof s==='object'){const up=Object.assign({},save.up,s.up||{});const cm=s.cmd&&typeof s.cmd==='object'?{sel:s.cmd.sel|0,own:Object.assign({0:1},s.cmd.own||{}),lv:Object.assign({0:1},s.cmd.lv||{})}:save.cmd;Object.assign(save,s);save.up=up;save.cmd=cm;}}catch(e){}
 function store(){try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){}}
 
@@ -227,7 +244,7 @@ try{renderer=new T.WebGLRenderer({canvas,antialias:Q>=1,powerPreference:'high-pe
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=Q>=2?T.PCFSoftShadowMap:T.PCFShadowMap;
 const scene=new T.Scene();const BG=0x5ad2ea;scene.background=new T.Color(BG);scene.fog=new T.Fog(BG,60,150);
 const camera=new T.PerspectiveCamera(38,1,0.5,240);
-scene.add(new T.HemisphereLight(0xffffff,0x80b4d4,0.62));
+const hemi=new T.HemisphereLight(0xffffff,0x80b4d4,0.62);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff4e0,0.8);scene.add(sun);scene.add(sun.target);
 sun.shadow.camera.near=1;sun.shadow.camera.far=80;sun.shadow.bias=-0.0012;
 const water=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshLambertMaterial({color:0x33c2df}));
@@ -260,6 +277,7 @@ const haloGeo=colored(new T.CylinderGeometry(1.2,1.2,0.04,6),0x86e6f4);
 const ringGeo=new T.RingGeometry(0.84,1.02,6,1,PI/6,PI*2);
 
 /* decor */
+const mkTree=(a,b,c)=>merge([part(cyl(0.05,0.07,0.25,5),c||0x8a5a35,0,0.12,0),part(cone(0.26,0.42,6),a,0,0.42,0),part(cone(0.19,0.32,6),b,0,0.66,0)]);
 const treeGeo=merge([part(cyl(0.05,0.07,0.25,5),0x8a5a35,0,0.12,0),part(cone(0.26,0.42,6),0x2fb450,0,0.42,0),part(cone(0.19,0.32,6),0x41cc62,0,0.66,0)]);
 const pineGeo=merge([part(cyl(0.05,0.06,0.2,5),0x8a5a35,0,0.1,0),part(ico(0.25,0),0x5ccf3c,0,0.42,0,0,0,0,1,1.1,1)]);
 const rockGeo=merge([part(new T.DodecahedronGeometry(0.2,0),0xa9b2c3,0,0.08,0,0,0,0,1.2,0.75,1),part(new T.DodecahedronGeometry(0.12,0),0x949eb2,0.2,0.05,0.08)]);
@@ -356,7 +374,41 @@ function cubeRound(fq,fr){const fs=-fq-fr;let q=Math.round(fq),r=Math.round(fr);
 function hexLine(a,b){const N=hdist(a,b),out=[];for(let i=0;i<=N;i++){const t=N?i/N:0;out.push(cubeRound(a.q+(b.q-a.q)*t+1e-6,a.r+(b.r-a.r)*t+1e-6));}return out;}
 const BOSSES=['Генерал Бульдозер','Адмирал Ураган','Маршал Гром','Барон Броня','Капитан Шторм','Командор Вихрь'];
 const MODEN={'1x1':'1×1','2x1':'2×1','2x2':'2×2','1x1x1':'1×1×1','boss':'БОСС'};
-function modeOf(n){if(n%10===0)return'boss';if(n<=2)return'1x1';if(n===3)return'2x1';if(n===5)return'2x2';if(n===7)return'1x1x1';const r=mulberry(n*31+7);const pool=['1x1','1x1','2x1','2x2','1x1x1'];return pool[Math.floor(r()*pool.length)];}
+function modeOf(n){if(n%10===0||n===MAXLV)return'boss';if(n<=2)return'1x1';if(n===3)return'2x1';if(n===5)return'2x2';if(n===7)return'1x1x1';const r=mulberry(n*31+7);const pool=['1x1','1x1','2x1','2x2','1x1x1'];return pool[Math.floor(r()*pool.length)];}
+
+
+/* ================= WORLDS (6 archipelagos, 101 levels) ================= */
+const MAXLV=101;
+const WORLDS=[
+ {n:'Тропики',ico:'🌴',from:1,to:15,bg:0x5ad2ea,wh:[0.53,0.72,0.53],neu:0xece8f7,hemi:[0xffffff,0x80b4d4,0.62],sun:[0xfff4e0,0.8],rule:''},
+ {n:'Пустыня',ico:'🌵',from:16,to:30,bg:0xffd9a0,wh:[0.5,0.62,0.5],neu:0xf6e7bf,hemi:[0xfff3dc,0xd9b27a,0.62],sun:[0xffe2b0,0.85],rule:'Жара: все базы нанимают бойцов чуть медленнее'},
+ {n:'Льды',ico:'❄️',from:31,to:45,bg:0xc9ecff,wh:[0.56,0.6,0.62],neu:0xf7fbff,hemi:[0xffffff,0x9cc8e8,0.66],sun:[0xf2f8ff,0.78],rule:'Скользко: все бойцы бегут быстрее'},
+ {n:'Вулкан',ico:'🌋',from:46,to:60,bg:0xf7b08a,wh:[0.55,0.5,0.45],neu:0xe2d6cf,hemi:[0xffe4d6,0xb3746a,0.6],sun:[0xffc9a0,0.85],rule:'Извержение: лава иногда бьёт по нейтральным базам'},
+ {n:'Ночь',ico:'🌙',from:61,to:80,bg:0x22306a,wh:[0.6,0.55,0.32],neu:0xc8cdea,hemi:[0xc7d2ff,0x3b4a8a,0.5],sun:[0xb9c8ff,0.62],rule:'Ночь: башни видят ближе'},
+ {n:'Небесные острова',ico:'☁️',from:81,to:101,bg:0xd9ecff,wh:[0.6,0.35,0.92],neu:0xfff1fa,hemi:[0xffffff,0xd7c4ff,0.66],sun:[0xfff6fb,0.8],rule:'Ветер: вертолёты летают быстрее'}];
+const worldOf=n=>{for(let i=0;i<WORLDS.length;i++)if(n<=WORLDS[i].to)return i;return WORLDS.length-1;};
+let curW=0;const TH=()=>WORLDS[curW];
+const DECOR={};
+function themeDecor(th){
+ const w=WORLDS.indexOf(th);if(DECOR[w])return DECOR[w];
+ let d;
+ if(w===1)d={tree:merge([part(cyl(0.09,0.1,0.5,6),0x3fae4f,0,0.25,0),part(cyl(0.05,0.05,0.2,5),0x3fae4f,0.12,0.32,0,0,0,-0.9),part(cyl(0.05,0.05,0.18,5),0x3fae4f,-0.11,0.28,0,0,0,0.9),part(ico(0.05,0),0xff7aa8,0,0.52,0)]),pine:merge([part(cyl(0.03,0.05,0.42,5),0xa0703f,0,0.21,0),part(cone(0.3,0.12,5),0x5bbf4a,0,0.44,0)]),rock:merge([part(new T.DodecahedronGeometry(0.2,0),0xe0a464,0,0.08,0,0,0,0,1.2,0.75,1),part(new T.DodecahedronGeometry(0.12,0),0xc98c4f,0.2,0.05,0.08)]),bush:merge([part(ico(0.12,0),0xc9b26a,0,0.08,0),part(ico(0.09,0),0xd8c27a,0.12,0.06,0.05)])};
+ else if(w===2)d={tree:mkTree(0xffffff,0xe6f4ff),pine:merge([part(cyl(0.05,0.06,0.2,5),0x8a5a35,0,0.1,0),part(cone(0.24,0.36,6),0x2f8f6a,0,0.36,0),part(cone(0.16,0.26,6),0xffffff,0,0.6,0)]),rock:merge([part(new T.DodecahedronGeometry(0.2,0),0xa9d8f5,0,0.08,0,0,0,0,1.2,0.9,1),part(new T.DodecahedronGeometry(0.12,0),0xd6f0ff,0.2,0.05,0.08)]),bush:merge([part(ico(0.14,0),0xffffff,0,0.08,0),part(ico(0.1,0),0xe8f6ff,0.13,0.06,0.05)])};
+ else if(w===3)d={tree:mkTree(0x6b8f3a,0x87a84a,0x5a3b28),pine:merge([part(cyl(0.05,0.06,0.2,5),0x5a3b28,0,0.1,0),part(ico(0.22,0),0x7aa04a,0,0.38,0)]),rock:merge([part(new T.DodecahedronGeometry(0.22,0),0x5b5560,0,0.09,0,0,0,0,1.2,0.8,1),part(new T.DodecahedronGeometry(0.1,0),0xff7a2e,0.18,0.06,0.08)]),bush:merge([part(ico(0.12,0),0xff9a3d,0,0.08,0),part(ico(0.08,0),0xffd23f,0.1,0.1,0.04)])};
+ else if(w===4)d={tree:mkTree(0x2d7a5a,0x3c9a70),pine:merge([part(cyl(0.04,0.05,0.24,5),0xd9d2ff,0,0.12,0),part(new T.SphereGeometry(0.16,8,4,0,PI*2,0,PI/2),0x7cf0ff,0,0.24,0)]),rock:merge([part(new T.DodecahedronGeometry(0.2,0),0x6a70a0,0,0.08,0,0,0,0,1.2,0.75,1),part(ico(0.07,0),0xfff07a,0.2,0.07,0.08)]),bush:merge([part(ico(0.13,0),0x3c9a70,0,0.08,0),part(ico(0.06,0),0xfff07a,0.1,0.16,0.04)])};
+ else if(w===5)d={tree:mkTree(0xff9ccf,0xffc2e2,0xb07a5a),pine:merge([part(ico(0.18,1),0xffffff,0,0.25,0),part(ico(0.13,1),0xffffff,0.17,0.2,0.05),part(ico(0.12,1),0xffffff,-0.15,0.2,-0.04)]),rock:merge([part(new T.OctahedronGeometry(0.16,0),0xc4a8ff,0,0.18,0,0,0,0,0.8,1.4,0.8),part(new T.OctahedronGeometry(0.09,0),0x9fe8ff,0.18,0.1,0.06,0,0,0,0.8,1.4,0.8)]),bush:merge([part(ico(0.13,0),0xa7f3d0,0,0.08,0),part(ico(0.09,0),0xffd1ec,0.13,0.08,0.05)])};
+ else d={tree:treeGeo,pine:pineGeo,rock:rockGeo,bush:bushGeo};
+ return DECOR[w]=d;
+}
+const _hsl={h:0,s:0,l:0};
+function applyTheme(n){
+ curW=worldOf(n);const th=TH();
+ scene.background.set(th.bg);scene.fog.color.set(th.bg);
+ hemi.color.set(th.hemi[0]);hemi.groundColor.set(th.hemi[1]);hemi.intensity=th.hemi[2];
+ sun.color.set(th.sun[0]);sun.intensity=th.sun[1];
+ TCOL[0].set(th.neu);
+ document.body.style.background='#'+new T.Color(th.bg).getHexString();
+}
 
 /* ================= LEVEL ================= */
 let L=null;
@@ -376,7 +428,7 @@ function genLevel(n){
  if(mode==='1x1'){const p=at(0,R-1);pair(addA(p,'hq',1,pg),addA(mir(p),'hq',3,ag));teamOf[1]=1;teamOf[3]=2;}
  else if(mode==='2x1'||mode==='2x2'){const p=at(-XM*0.5,R-1),a=at(XM*0.5,R-1);const i1=addA(p,'hq',1,pg),i2=addA(a,'hq',2,ag);const e1=addA(mir(p),'hq',3,ag),e2=addA(mir(a),'hq',mode==='2x2'?4:3,ag);pair(i1,e1);pair(i2,e2);teamOf[1]=teamOf[2]=1;teamOf[3]=teamOf[4]=2;}
  else if(mode==='1x1x1'){addA(at(0,R-1),'hq',1,pg);addA(at(-XM*0.6,-(R-2)),'hq',3,ag);addA(at(XM*0.6,-(R-2)),'hq',4,ag);teamOf[1]=1;teamOf[3]=2;teamOf[4]=3;}
- else{const p=at(0,R-1);pair(addA(p,'hq',1,pg),addA(mir(p),'fort',5,50+Math.floor(n*1.5)));teamOf[1]=1;teamOf[5]=2;}
+ else{const p=at(0,R-1);pair(addA(p,'hq',1,pg),addA(mir(p),'fort',5,(n===MAXLV?90:50)+Math.floor(n*1.5)));teamOf[1]=1;teamOf[5]=2;}
  const okPos=(p,d)=>Math.abs(p.r)<=R-1&&Math.abs(hx(p.q,p.r))<=XM-SQ3*0.6&&A.every(a=>hdist(a,p)>=d);
  const types=[['barracks',4]];if(n>=3)types.push(['factory',3]);if(n>=4)types.push(['tower',2]);if(n>=5)types.push(['heli',3]);
  const tw=types.reduce((s,t)=>s+t[1],0);
@@ -419,6 +471,7 @@ function disposeLevel(){
 const D=new T.Object3D();
 function buildLevel(n){
  disposeLevel();
+ applyTheme(n);
  const G=genLevel(n);
  L=Object.assign(G,{bf:{spd:0,atk:0,atkM:1.5,arm:0,shield:0,ai:0,prod:0,fog:0,frz:0},cmdCD:8,cmdId:curCmd(),b:[],units:[],free:[],time:0,ai:{},projs:[],puffs:[],lastLost:null,strikeCD:0,strike:null,barrage:null,bossT:14,winT:0,ended:false,usedChance:false,pc:new Map(),shake:0,fortMax:1,tutT:0});
  // tiles
@@ -441,7 +494,7 @@ function buildLevel(n){
   const roll=dr();const k=t.isl?1:1+Math.floor(dr()*3);
   for(let i=0;i<k;i++){const kind=roll<0.45?'tree':roll<0.65?'pine':roll<0.82?'rock':roll<0.97?'bush':null;if(!kind)break;const a=dr()*PI*2,rr=dr()*0.5;dec[kind].push([t.x+Math.cos(a)*rr,t.y,t.z+Math.sin(a)*rr,dr()*PI*2,0.75+dr()*0.5]);}
  });
- const DG={tree:treeGeo,pine:pineGeo,rock:rockGeo,bush:bushGeo};
+ const DG=themeDecor(TH());
  for(const kd in dec){const arr=dec[kd];if(!arr.length)continue;const m=new T.InstancedMesh(DG[kd],matV,arr.length);arr.forEach((d,i)=>{D.position.set(d[0],d[1],d[2]);D.rotation.set(0,d[3],0);D.scale.setScalar(d[4]);D.updateMatrix();m.setMatrixAt(i,D.matrix);});m.castShadow=Q>0;m.receiveShadow=true;m.frustumCulled=false;levelGroup.add(m);}
  // AI
  const owners=new Set(L.A.map(a=>a.owner).filter(o=>o>1));
@@ -459,7 +512,7 @@ function buildLevel(n){
  const cm=CMD[L.cmdId];$('cmdIco').textContent=cm.ico;$('cmdNm').textContent=cm.ab;$('bCmd').classList.toggle('hidden',n<2);
  fitCamera();
 }
-const bossName=n=>BOSSES[(Math.floor(n/10)-1)%BOSSES.length];
+const bossName=n=>n===MAXLV?'Король Островов':BOSSES[(Math.floor(n/10)-1)%BOSSES.length];
 
 function makeBuilding(a,i){
  const t=L.land.get(key(a.q,a.r));
@@ -545,7 +598,7 @@ function wave(x,y,z,col,sc){const w=waves.find(w=>w.t>=1)||waves[0];w.t=0;w.sc=s
 /* ================= GAMEPLAY ================= */
 const upCost=b=>Math.round(b.level*12*(b.owner===1?1-0.06*save.up.upg:1));
 const capOf=b=>BT[b.type].cap+15*(b.level-1)+(b.owner===1&&b.type!=='fort'?4*save.up.cap:0);
-const rateOf=b=>BT[b.type].rate*(1+0.35*(b.level-1))*L.prodMul[b.owner]*(b.owner===1&&L.bf.prod>0?2:1)*(b.owner>1&&L.teamOf[b.owner]!==L.teamOf[1]&&L.bf.fog>0?0:1);
+const rateOf=b=>BT[b.type].rate*(1+0.35*(b.level-1))*L.prodMul[b.owner]*(curW===1?0.9:1)*(b.owner===1&&L.bf.prod>0?2:1)*(b.owner>1&&L.teamOf[b.owner]!==L.teamOf[1]&&L.bf.fog>0?0:1);
 const armorOf=b=>BT[b.type].armor*(b.owner===1?1+0.05*save.up.def:1);
 const sendType=(b,k)=>b.type==='fort'?(k%2?2:1):BT[b.type].unit;
 const pmul=o=>o===1?1+0.06*save.up.power:(o===5?1.1:1);
@@ -562,8 +615,9 @@ function spawnUnit(b,t,type){
  let path=type===2?null:pathPts(b.i,t.i);
  if(!path||path.length<2)path=[{x:b.x,y:b.y,z:b.z},{x:t.x,y:t.y,z:t.z}];
  const m=pmul(b.owner);
+ const wsp=(curW===2?1.15:1)*(curW===5&&type===2?1.2:1);
  const me=b.owner===1,hpm=me&&type===1?1+0.1*save.up.armor:1,spm=me?(type===0?1+0.05*save.up.speed:type===2?1+0.08*save.up.heli:1):1;
- Object.assign(u,{alive:true,idx,type,owner:b.owner,team:L.teamOf[b.owner],hp:UT[type].val*m*hpm,atk:UT[type].val*m,tgt:t,path,seg:0,d:0,off:(Math.random()-0.5)*(type===1?0.35:0.55),speed:UT[type].speed*spm*(0.93+Math.random()*0.14),x:b.x,z:b.z,y:b.y,rx:b.x,rz:b.z,ry:b.y+UT[type].y*0.3,yaw:Math.atan2(t.x-b.x,t.z-b.z),rot:Math.random()*6,ph:Math.random()*6});
+ Object.assign(u,{alive:true,idx,type,owner:b.owner,team:L.teamOf[b.owner],hp:UT[type].val*m*hpm,atk:UT[type].val*m,tgt:t,path,seg:0,d:0,off:(Math.random()-0.5)*(type===1?0.35:0.55),speed:UT[type].speed*spm*wsp*(0.93+Math.random()*0.14),x:b.x,z:b.z,y:b.y,rx:b.x,rz:b.z,ry:b.y+UT[type].y*0.3,yaw:Math.atan2(t.x-b.x,t.z-b.z),rot:Math.random()*6,ph:Math.random()*6});
  return true;
 }
 function killUnit(u,big){
@@ -574,6 +628,7 @@ function killUnit(u,big){
  if(u.type!==0||big)boom(0.12);
 }
 function capture(b,o){
+ if(o===1)task('cap');
  const old=b.owner;b.owner=o;b.sendQ=null;b.level=Math.max(1,b.level-1);b.tmat.color.copy(OCOL[o]);b.pop=1;
  wave(b.x,b.y,b.z,OC[o].u,b.baseS);puff(b.x,b.y+0.5,b.z,0xffd23f,10,2,0.08,2.5);
  territory();
@@ -596,7 +651,7 @@ function arrive(u){
 function doUpgrade(b){
  if(b.level>=BT[b.type].maxL)return false;const c=upCost(b);if(b.g<c)return false;
  b.g-=c;b.level++;b.pop=1;wave(b.x,b.y,b.z,0xffd23f,b.baseS);
- if(b.owner===1){SFX.up();ftext(b.x,b.y+1.2,b.z,'Уровень '+b.level+'!','#ffd23f');}
+ if(b.owner===1){SFX.up();task('up');ftext(b.x,b.y+1.2,b.z,'Уровень '+b.level+'!','#ffd23f');}
  return true;
 }
 
@@ -608,7 +663,7 @@ function update(dt){
   if(b.owner!==0){const cap=capOf(b);if(b.g<cap)b.g=Math.min(cap,b.g+rateOf(b)*dt);else b.g-=(b.g-cap)*0.4*dt;}
   if(b.sendQ){b.emitT-=dt;const q=b.sendQ;while(b.emitT<=0&&q.n>0){const ty=sendType(b,q.k),v=UT[ty].val;if(b.g<v-0.001){q.n=0;break;}if(!spawnUnit(b,q.t,ty)){b.emitT=0.1;break;}b.g-=v;q.n--;q.k++;b.emitT+=UT[ty].emit;}if(q.n<=0)b.sendQ=null;}
   const sh=BT[b.type].shoot;
-  if(sh&&b.owner!==0){b.shootT-=dt;if(b.shootT<=0){const tm=L.teamOf[b.owner];const tu=b.owner===1?save.up.tower:0;let best=null,bd=((sh===2?3.4:2.9)*(1+0.05*tu))**2;for(const u of L.units){if(!u.alive||u.team===tm)continue;const dx=u.x-b.x,dz=u.z-b.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=u;}}if(best){b.shootT=(sh===2?0.45:0.85)/(1+0.25*(b.level-1))/(1+0.1*tu);if(L.projs.length<MAXPR){const hy=b.y+(sh===2?1.6:0.95*b.baseS);L.projs.push({x:b.x,y:hy,z:b.z,u:best,dmg:sh===2?1.5:1});if(b.turret)b.turret.rotation.y=Math.atan2(best.x-b.x,best.z-b.z);}if(Math.random()<0.4)SFX.shoot();}else b.shootT=0.15;}}
+  if(sh&&b.owner!==0){b.shootT-=dt;if(b.shootT<=0){const tm=L.teamOf[b.owner];const tu=b.owner===1?save.up.tower:0;let best=null,bd=((sh===2?3.4:2.9)*(1+0.05*tu)*(curW===4?0.85:1))**2;for(const u of L.units){if(!u.alive||u.team===tm)continue;const dx=u.x-b.x,dz=u.z-b.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=u;}}if(best){b.shootT=(sh===2?0.45:0.85)/(1+0.25*(b.level-1))/(1+0.1*tu);if(L.projs.length<MAXPR){const hy=b.y+(sh===2?1.6:0.95*b.baseS);L.projs.push({x:b.x,y:hy,z:b.z,u:best,dmg:sh===2?1.5:1});if(b.turret)b.turret.rotation.y=Math.atan2(best.x-b.x,best.z-b.z);}if(Math.random()<0.4)SFX.shoot();}else b.shootT=0.15;}}
   if(b.type==='factory'&&b.owner!==0&&Q>0){b.smokeT-=dt;if(b.smokeT<=0){b.smokeT=0.6+Math.random()*0.8;puff(b.x+0.27,b.y+0.95,b.z-0.2,0xdfe4ec,1,0.15,0.09,0.8);}}
  }
  // units
@@ -643,6 +698,8 @@ function update(dt){
   if(!L.barrage){L.bossT-=dt;if(L.bossT<=0){L.bossT=Math.max(9,17-L.n*0.08);const tg=L.b.filter(b=>b.owner===1).sort((a,b)=>b.g-a.g)[0];if(tg){L.barrage={b:tg,t:1.7};SFX.warn();toast('⚠ '+bossName(L.n)+' готовит артобстрел!');}}}
   else{L.barrage.t-=dt;if(L.barrage.t<=0){const b=L.barrage.b;L.barrage=null;for(let k=0;k<5;k++)puff(b.x+(Math.random()-0.5)*1.5,b.y+0.3,b.z+(Math.random()-0.5)*1.5,0xff8a3d,5,2,0.15,2);boom(0.3);L.shake=0.5;if(b.owner===1){b.g=Math.max(0,b.g-(6+L.n*0.2));ftext(b.x,b.y+1,b.z,'Бабах!','#ff6b6b');}for(const u of L.units)if(u.alive&&u.team===L.teamOf[1]&&Math.hypot(u.x-b.x,u.z-b.z)<1.9)killUnit(u);}}
  }
+ // volcano
+ if(curW===3){L.lavaT=(L.lavaT===undefined?18:L.lavaT)-dt;if(L.lavaT<=0){L.lavaT=22+Math.random()*10;const ns=L.b.filter(b=>b.owner===0);const t=ns[Math.floor(Math.random()*ns.length)];if(t){t.g=Math.max(0,t.g-5);t.pop=1;puff(t.x,t.y+0.6,t.z,0xff6a1a,12,2.2,0.15,3);wave(t.x,t.y,t.z,0xff8a3d,1.4);boom(0.2);ftext(t.x,t.y+1.2,t.z,'🌋 -5','#ffb36b');}}}
  // AI
  for(const o in L.ai){if(L.bf.ai>0&&L.teamOf[o]!==L.teamOf[1])continue;const a=L.ai[o];a.t-=dt;if(a.t<=0){a.t=a.p.int*(0.75+Math.random()*0.5);aiThink(+o);}}
  cmdTick(dt);
@@ -651,6 +708,7 @@ function update(dt){
 }
 
 function launchStrike(x,z){
+ task('strike');
  const lv=save.up.strike;L.strikeCD=Math.max(14,30-2*lv);
  const dx=0.6,dz=-0.8;L.strike={x,z,t:0,sx:x-dx*14,sz:z-dz*14,dx,dz,done:false};
  plane.visible=true;SFX.plane();
@@ -789,6 +847,69 @@ function visuals(dt,now){
 }
 
 
+
+let mapW=0;
+function openMap(){mapW=worldOf(Math.min(save.level,MAXLV));renderMap();show('mapS');}
+function renderMap(){
+ const w=WORLDS[mapW];$('mapW').textContent=w.ico+' '+w.n+' ('+w.from+'–'+w.to+')';$('mapRule').textContent=w.rule||'Острова для разминки. Захвати все базы противника!';
+ const st=Object.keys(save.stars).reduce((a,k)=>a+(+k>=w.from&&+k<=w.to?save.stars[k]:0),0);$('mapT').textContent='🗺️ Карта ★'+st+'/'+((w.to-w.from+1)*3);
+ const g=$('mapGrid');g.innerHTML='';
+ for(let n=w.from;n<=w.to;n++){const b=document.createElement('button');const boss=modeOf(n)==='boss';b.className='lvb'+(boss?' boss':'')+(n===Math.min(save.level,MAXLV)?' cur':'');b.disabled=n>save.level;b.innerHTML=(boss?'👑':n)+'<small>'+('★'.repeat(save.stars[n]||0))+'</small>';b.onclick=()=>{SFX.click();startLevel(n);};g.appendChild(b);}
+ $('mapPrev').disabled=mapW===0;$('mapNext').disabled=mapW===WORLDS.length-1;
+}
+
+
+/* ================= DAILY TASKS, GIFT, GEMS ================= */
+const TPOOL=[
+ {k:'win',n:[2,3,4],t:'Выиграй битв: %'},
+ {k:'cap',n:[15,25,35],t:'Захвати баз: %'},
+ {k:'cmd',n:[3,5,6],t:'Используй суперсилу командира: %'},
+ {k:'strike',n:[2,4,5],t:'Вызови авиаудар: %',lv:2},
+ {k:'up',n:[4,8,12],t:'Улучши базы в бою: %',lv:2},
+ {k:'star3',n:[1,2,3],t:'Пройди уровень на ★★★: %'}];
+const todayS=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+function dailyRoll(){
+ const D=save.daily;if(D.d===todayS())return;
+ const r=mulberry(Date.now()%100000);const pool=TPOOL.filter(t=>!t.lv||save.level>=t.lv).slice();const pick=[];
+ while(pick.length<3&&pool.length){const i=Math.floor(r()*pool.length);pick.push(pool.splice(i,1)[0]);}
+ const tier=save.level<15?0:save.level<45?1:2;
+ Object.assign(D,{d:todayS(),t:pick.map(t=>({k:t.k,n:t.n[tier]})),c:{},got:{},chest:0,gift:0});store();
+}
+function task(k){const D=save.daily;if(D.d!==todayS())return;D.c[k]=(D.c[k]||0)+1;}
+const taskDone=i=>{const t=save.daily.t[i];return t&&(save.daily.c[t.k]||0)>=t.n;};
+const taskRew=()=>60+Math.min(MAXLV,save.level)*4;
+const taskCan=()=>{const D=save.daily;if(D.d!==todayS())return true;if(!D.gift)return true;if(D.t.some((t,i)=>taskDone(i)&&!D.got[i]))return true;return !D.chest&&D.t.length&&D.t.every((t,i)=>D.got[i]);};
+const GSHOP=[
+ {ico:'💰',n:'Мешок монет',d:()=>'+'+(300+Math.min(MAXLV,save.level)*20)+' 🪙',c:10,f:()=>{const v=300+Math.min(MAXLV,save.level)*20;save.coins+=v;toast('💰 +'+v+' 🪙',1800);}},
+ {ico:'⭐',n:'Звезда командира',d:()=>'+1 ★ твоему командиру ('+CMD[save.cmd.sel|0].name+')',c:15,ok:()=>cmdLv(save.cmd.sel|0)<5,f:()=>{const i=save.cmd.sel|0;save.cmd.lv[i]=cmdLv(i)+1;toast('⭐ '+CMD[i].name+': ★'+cmdLv(i),1800);}},
+ {ico:'🎖️',n:'Новобранец',d:()=>'Случайный ещё не нанятый командир',c:30,ok:()=>CMD.some((c,i)=>!save.cmd.own[i]),f:()=>{const ids=CMD.map((c,i)=>i).filter(i=>!save.cmd.own[i]);const i=ids[Math.floor(Math.random()*ids.length)];save.cmd.own[i]=1;save.cmd.lv[i]=1;toast('🎖️ '+CMD[i].ico+' '+CMD[i].name+' в твоём отряде!',2400);}}];
+let tab='t';
+function renderTasks(){
+ dailyRoll();refreshCoins();const D=save.daily,box=$('taskList');box.innerHTML='';
+ $('tabT').className='btn'+(tab==='t'?'':' w');$('tabG').className='btn'+(tab==='g'?'':' w');
+ const row=(ico,title,desc,btn,cls,dis,fn,can)=>{const d=document.createElement('div');d.className='shopit'+(can?' can':'');d.innerHTML='<div class="ic">'+ico+'</div><div class="tx"><b>'+title+'</b>'+desc+'</div>';const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=btn;b.disabled=!!dis;b.onclick=()=>{SFX.click();fn(b);};d.appendChild(b);box.appendChild(d);return d;};
+ if(tab==='t'){
+  const gv=40+Math.min(MAXLV,save.level)*5;
+  if(!D.gift)row('🎁','Подарок дня','+'+gv+' 🪙 и +2 💎','Забрать','g',false,()=>{D.gift=1;save.coins+=gv;save.gems+=2;store();SFX.coin();toast('🎁 +'+gv+' 🪙 +2 💎',1800);renderTasks();},true);
+  else if(D.gift===1)row('🎁','Подарок дня получен','Посмотри видео — получишь ещё столько же','▶ x2','v',false,()=>showRewarded('gift',()=>{D.gift=2;save.coins+=gv;save.gems+=2;store();SFX.coin();renderTasks();}));
+  D.t.forEach((t,i)=>{const p=TPOOL.find(x=>x.k===t.k),c=Math.min(t.n,D.c[t.k]||0),done=taskDone(i);
+   row(done?'✅':'📌',p.t.replace('%',t.n),'Сделано: '+c+'/'+t.n+' • награда '+taskRew()+' 🪙 +3 💎',D.got[i]?'✓':'Забрать',D.got[i]?'s':'g',!done||D.got[i],()=>{D.got[i]=1;save.coins+=taskRew();save.gems+=3;store();SFX.coin();renderTasks();},done&&!D.got[i]);});
+  const all=D.t.length&&D.t.every((t,i)=>D.got[i]);
+  row('🧰','Сундук за все задания','+10 💎 и '+(taskRew()*2)+' 🪙',D.chest?'✓':'Открыть',D.chest?'s':'o',!all||D.chest,()=>{D.chest=1;save.gems+=10;save.coins+=taskRew()*2;store();SFX.win();toast('🧰 +10 💎',1800);renderTasks();},all&&!D.chest);
+  const nd=document.createElement('div');nd.style.cssText='font-size:12px;color:#7a86a0;margin-top:8px';nd.textContent='Новые задания каждый день. 💎 ещё дают за ★★★ (первый раз) и победу над боссом.';box.appendChild(nd);
+ }else{
+  GSHOP.forEach(g=>{const ok=!g.ok||g.ok();row(g.ico,g.n,g.d(),'💎 '+g.c,'v',save.gems<g.c||!ok,()=>{if(save.gems<g.c||!ok)return;save.gems-=g.c;g.f();store();SFX.up();renderTasks();},ok&&save.gems>=g.c);});
+ }
+}
+/* ================= MUSIC ================= */
+let musT=0,musI=0;const MEL=[0,4,7,9,7,4,2,4,0,4,7,12,9,7,4,2];const BAS=[0,0,-5,-5,-3,-3,-7,-7];
+function music(dt){
+ if(!AC||!save.sound||!save.music||adPause||(state!=='play'&&state!=='menu'))return;
+ musT-=dt;if(musT>0)return;musT=0.32;const f=n=>261.6*Math.pow(2,n/12);
+ const i=musI++%MEL.length;if(i%2===0||Math.random()<0.6)tone(f(MEL[i]),0.22,'triangle',0.018);
+ if(i%2===0)tone(f(BAS[(i/2)%BAS.length]-12),0.5,'sine',0.03);
+}
+
 /* ================= COMMANDERS ================= */
 const CMD=[
  {ico:'🪖',name:'Сержант Бублик',ab:'Подкрепление',d:'+6 бойцов в каждую твою базу',cd:30,lv:1,price:0},
@@ -849,7 +970,7 @@ function useCmd(){
   case 18:L.bf.frz=dur(5);for(const u of L.units)if(u.alive&&u.team!==t1&&Math.random()<0.25)puff(u.x,u.ry+0.3,u.z,0x9fe8ff,1,0.3,0.08,0.3);break;
   case 19:mine.forEach(b=>add(b,8*pw));L.bf.atk=8;L.bf.atkM=1.3;break;
  }
- L.cmdCD=cmdCdOf(i);SFX.up();vib(40);banner(CMD[i].ico+' '+CMD[i].ab+'!',CMD[i].name,1100);
+ L.cmdCD=cmdCdOf(i);task('cmd');SFX.up();vib(40);banner(CMD[i].ico+' '+CMD[i].ab+'!',CMD[i].name,1100);
 }
 function cmdState(i){const c=CMD[i];if(save.cmd.own[i])return'own';if(save.level<c.lv)return'lock';return'buy';}
 const cmdCan=()=>CMD.some((c,i)=>{const s=cmdState(i);return(s==='buy'&&save.coins>=c.price)||(s==='own'&&cmdLv(i)<5&&save.coins>=cmdUpCost(i));});
@@ -920,20 +1041,20 @@ function dragVisual(){
 
 /* ================= UI ================= */
 let state='menu';
-const screens=['menu','shop','settings','pauseS','endS','cmdS'];
+const screens=['menu','shop','settings','pauseS','endS','cmdS','mapS','taskS'];
 function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));}
 let toastTO=0;
 function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTO);toastTO=setTimeout(()=>el.classList.remove('on'),ms||2600);}
 let banTO=0;
 function banner(h,p,ms){$('banT').textContent=h;$('banP').textContent=p;const b=$('banner');b.classList.remove('hidden');const h1=$('banT');h1.style.animation='none';void h1.offsetWidth;h1.style.animation='';clearTimeout(banTO);banTO=setTimeout(()=>b.classList.add('hidden'),ms||1600);}
 function ftext(x,y,z,txt,color){V.set(x,y,z);world.localToWorld(V);V.project(camera);const el=document.createElement('div');el.className='ft';el.textContent=txt;el.style.color=color||'#fff';el.style.left=((V.x+1)/2*W)+'px';el.style.top=((1-V.y)/2*H)+'px';$('fx').appendChild(el);setTimeout(()=>el.remove(),1150);}
-function refreshCoins(){$('hudCoins').textContent=save.coins;$('mCoins').textContent=save.coins;$('sCoins').textContent=save.coins;$('cCoins').textContent=save.coins;$('bShop').classList.toggle('can-b',shopCan());$('bCmds').classList.toggle('can-b',cmdCan());}
+function refreshCoins(){$('hudCoins').textContent=save.coins;$('mCoins').textContent=save.coins;$('sCoins').textContent=save.coins;$('cCoins').textContent=save.coins;$('mGems').textContent=save.gems;$('tCoins').textContent=save.coins;$('tGems').textContent=save.gems;$('bTasks').classList.toggle('can-b',taskCan());$('bShop').classList.toggle('can-b',shopCan());$('bCmds').classList.toggle('can-b',cmdCan());}
 function modeText(m){return{'1x1':'Ты против Красных','2x1':'Ты + Зелёные против сильных Красных','2x2':'Ты + Зелёные против Красных и Жёлтых','1x1x1':'Каждый сам за себя: Красные и Жёлтые','boss':'Победи босса и захвати крепость!'}[m];}
 
 function openMenu(){
- state='menu';buildLevel(save.level);show('menu');$('hud').classList.add('hidden');$('labels').style.display='none';
- $('mLevel').textContent='Уровень '+save.level;const m=modeOf(save.level),mm=$('mMode');mm.textContent=m==='boss'?'👑 БОСС':MODEN[m];mm.classList.toggle('boss',m==='boss');
- refreshCoins();updChest();menuCmd();
+ state='menu';buildLevel(Math.min(save.level,MAXLV));show('menu');$('hud').classList.add('hidden');$('labels').style.display='none';
+ const ml=Math.min(save.level,MAXLV);$('mLevel').textContent=save.level>MAXLV?'Все 101 пройдены! 🏆':'Уровень '+ml+' • '+WORLDS[worldOf(ml)].ico+' '+WORLDS[worldOf(ml)].n;const m=modeOf(ml),mm=$('mMode');mm.textContent=m==='boss'?'👑 БОСС':MODEN[m];mm.classList.toggle('boss',m==='boss');
+ dailyRoll();refreshCoins();updChest();menuCmd();
 }
 function startLevel(n){
  audioInit();
@@ -941,7 +1062,8 @@ function startLevel(n){
  L.cmdId=curCmd();{const cm=CMD[L.cmdId];$('cmdIco').textContent=cm.ico;$('cmdNm').textContent=cm.ab;}
  show(null);$('hud').classList.remove('hidden');$('labels').style.display='';refreshCoins();
  state='intro';aiming=false;aimRing.visible=false;$('bStrike').classList.remove('aim');
- if(L.boss)banner('👑 БОСС!',bossName(n)+' — захвати крепость!',2000);else banner('Уровень '+n,MODEN[L.mode]+' • '+modeText(L.mode),1700);
+ const wN=worldOf(n),firstW=WORLDS[wN].from===n&&wN>0;
+ if(L.boss)banner('👑 БОСС!',bossName(n)+' — захвати крепость!',2000);else if(firstW)banner(WORLDS[wN].ico+' '+WORLDS[wN].n,WORLDS[wN].rule,2600);else banner('Уровень '+n,MODEN[L.mode]+' • '+modeText(L.mode),1700);
  setTimeout(()=>{if(state==='intro'&&L.n===n){state='play';levelTips(n);}},L.boss?1900:1500);
 }
 function levelTips(n){
@@ -958,13 +1080,15 @@ function endLevel(win){
   if(win){
    const par=55+L.b.length*7;const st=L.time<par?3:L.time<par*1.8?2:1;
    const base=Math.round((20+n*4)*(L.boss?3:1)*(0.7+0.15*st)*(1+0.08*save.up.coin));
-   save.coins+=base;save.stars[n]=Math.max(save.stars[n]||0,st);save.level=Math.max(save.level,n+1);store();refreshCoins();
+   let gemT='';if(st===3&&(save.stars[n]||0)<3){save.gems+=1;gemT=' +1 💎';}if(L.boss){save.gems+=3;gemT=' +'+(st===3&&(save.stars[n]||0)<3?4:3)+' 💎';task('boss');}task('win');if(st===3)task('star3');
+   save.coins+=base;save.stars[n]=Math.max(save.stars[n]||0,st);save.level=Math.min(MAXLV+1,Math.max(save.level,n+1));if(n===MAXLV&&!save.fin){save.fin=1;save.coins+=1000;}store();refreshCoins();
    $('eTitle').textContent=L.boss?'БОСС ПОВЕРЖЕН!':'ПОБЕДА!';$('eTitle').style.color='#16a34a';
    $('eStars').style.display='';[...$('eStars').children].forEach((s,i)=>{s.classList.remove('on');if(i<st)setTimeout(()=>{s.classList.add('on');SFX.coin();},300+i*280);});
-   $('eReward').textContent='+'+base+' 🪙';$('eSub').textContent='Время: '+Math.round(L.time)+' сек';
+   $('eReward').textContent='+'+base+' 🪙'+gemT;$('eSub').textContent='Время: '+Math.round(L.time)+' сек';
    SFX.win();vib([30,50,30]);
    mk('▶ x2 монет <span class="tag">реклама</span>','v',b=>{showRewarded('x2',()=>{save.coins+=base;store();refreshCoins();$('eReward').textContent='+'+(base*2)+' 🪙';SFX.coin();b.disabled=true;b.textContent='✓ Получено';});});
-   mk('Дальше ➜','g',()=>{Ads.interstitial('next').then(()=>startLevel(save.level));});
+   if(n>=MAXLV){$('eSub').textContent='🏆 Ты прошёл все 101 уровень! +1000 🪙. Переигрывай любые уровни на карте.';mk('🗺️ Карта','g',()=>openMap());}
+   else mk('Дальше ➜','g',()=>{Ads.interstitial('next').then(()=>startLevel(Math.min(n+1,MAXLV)));});
    mk('🏠 Меню','s',()=>openMenu());
   }else{
    $('eTitle').textContent='ПОРАЖЕНИЕ';$('eTitle').style.color='#dc2626';$('eStars').style.display='none';
@@ -983,7 +1107,7 @@ function secondChance(){
  L.winT=1.5;show(null);state='play';banner('Второй шанс!','Вперёд, командир!',1300);
 }
 /* реклама за награду: общий модуль ads.js (CrazyGames / GameDistribution / AdsGram / AdMob / тест на GitHub Pages) */
-Ads.configure({placements:{x2:{on:true},chance:{on:true},chest:{on:true,cooldownSec:120,dailyLimit:20},trial:{on:true,dailyLimit:10},next:{on:true}}});
+Ads.configure({placements:{gift:{on:true},x2:{on:true},chance:{on:true},chest:{on:true,cooldownSec:120,dailyLimit:20},trial:{on:true,dailyLimit:10},next:{on:true}}});
 let adPause=false;
 Ads.onPause=()=>{adPause=true;if(AC&&AC.state==='running')try{AC.suspend();}catch(e){}};
 Ads.onResume=()=>{adPause=false;last=performance.now();if(AC&&save.sound)try{AC.resume();}catch(e){}};
@@ -999,12 +1123,20 @@ let setBack='menu';
 $('pSet').onclick=()=>{SFX.click();setBack='pauseS';openSettings();};
 $('bSet').onclick=()=>{SFX.click();setBack='menu';openSettings();};
 $('bSetBack').onclick=()=>{SFX.click();show(setBack);};
-$('bPlay').onclick=()=>{SFX.click();startLevel(save.level);};
+$('bPlay').onclick=()=>{SFX.click();if(save.level>MAXLV){openMap();return;}startLevel(save.level);};
+$('bMap').onclick=()=>{SFX.click();openMap();};
+$('mapBack').onclick=()=>{SFX.click();openMenu();};
+$('mapPrev').onclick=()=>{SFX.click();mapW=Math.max(0,mapW-1);renderMap();};
+$('mapNext').onclick=()=>{SFX.click();mapW=Math.min(WORLDS.length-1,mapW+1);renderMap();};
 $('bShop').onclick=()=>{SFX.click();renderShop();show('shop');};
 $('bShopBack').onclick=()=>{SFX.click();openMenu();};
 $('bCmds').onclick=()=>{SFX.click();renderCmds();show('cmdS');};
 $('mCmd').onclick=()=>{SFX.click();renderCmds();show('cmdS');};
 $('bCmdBack').onclick=()=>{SFX.click();openMenu();};
+$('bTasks').onclick=()=>{SFX.click();tab='t';renderTasks();show('taskS');};
+$('bTaskBack').onclick=()=>{SFX.click();openMenu();};
+$('tabT').onclick=()=>{SFX.click();tab='t';renderTasks();};
+$('tabG').onclick=()=>{SFX.click();tab='g';renderTasks();};
 $('bCmd').onclick=()=>{audioInit();useCmd();};
 $('bPct').onclick=()=>{SFX.click();sendPct=sendPct===1?0.5:1;$('pctV').textContent=(sendPct*100)+'%';};
 $('bStrike').onclick=()=>{audioInit();if(state!=='play'||!L||L.n<2)return;if(L.strikeCD>0||L.strike){SFX.no();toast('Самолёт заряжается: '+Math.ceil(L.strikeCD)+' сек',1200);return;}aiming=!aiming;$('bStrike').classList.toggle('aim',aiming);if(aiming){SFX.click();toast('Коснись карты — туда прилетит самолёт ✈️',1800);}else aimRing.visible=false;};
@@ -1035,9 +1167,10 @@ function renderShop(){
 }
 const shopCan=()=>SHOP.some(it=>save.level>=it.lv&&save.up[it.id]<it.max&&save.coins>=shopCost(it));
 const GFXN={auto:'Авто',low:'Низкая',med:'Средняя',high:'Высокая'};
-function openSettings(){$('sGfx').textContent=GFXN[save.gfx];$('sSnd').textContent=save.sound?'🔊 Вкл':'🔇 Выкл';$('sVib').textContent=save.vib?'Вкл':'Выкл';$('sReset').textContent='Сбросить';show('settings');}
+function openSettings(){$('sMus').textContent=save.music?'🎵 Вкл':'Выкл';$('sGfx').textContent=GFXN[save.gfx];$('sSnd').textContent=save.sound?'🔊 Вкл':'🔇 Выкл';$('sVib').textContent=save.vib?'Вкл':'Выкл';$('sReset').textContent='Сбросить';show('settings');}
 $('sGfx').onclick=()=>{const o=['auto','low','med','high'];save.gfx=o[(o.indexOf(save.gfx)+1)%4];Q=save.gfx==='auto'?guessQ():GQ[save.gfx];applyQuality();store();openSettings();};
 $('sSnd').onclick=()=>{save.sound=!save.sound;store();audioInit();SFX.click();openSettings();};
+$('sMus').onclick=()=>{save.music=!save.music;store();audioInit();SFX.click();openSettings();};
 $('sVib').onclick=()=>{save.vib=!save.vib;store();vib(40);openSettings();};
 $('sReset').onclick=e=>{const b=e.currentTarget;if(b.textContent!=='Точно?'){b.textContent='Точно?';return;}const keep={gfx:save.gfx,sound:save.sound,vib:save.vib};Object.assign(save,{level:1,coins:0,up:Object.assign({},UPD),stars:{},tut:0,chestT:0,cmd:{sel:0,own:{0:1},lv:{0:1}},trial:-1},keep);store();openMenu();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
@@ -1049,15 +1182,15 @@ function loop(now){
  const raw=(now-last)/1000;last=now;const dt=Math.min(0.05,raw);
  if(state==='play'||state==='menu'){fAcc+=raw;fN++;if(fAcc>=3){const fps=fN/fAcc;fAcc=0;fN=0;if(save.gfx==='auto'&&fps<36&&Q>0){Q--;applyQuality();}}}
  if(state==='play'&&L&&!adPause)update(dt);
- visuals(dt,now);dragVisual();
+ visuals(dt,now);dragVisual();music(raw>0.2?0:raw);
  if(state==='menu'){menuT+=dt;placeCam(Math.sin(menuT*0.25)*0.22);}else placeCam(0);
- water.material.color.setHSL(0.53,0.72,0.53+Math.sin(now*0.0007)*0.012);
+ {const wh=TH().wh;water.material.color.setHSL(wh[0],wh[1],wh[2]+Math.sin(now*0.0007)*0.012);}
  renderer.render(scene,camera);
 }
 applyQuality();
 openMenu();
 requestAnimationFrame(loop);
-window.__HX={get L(){return L;},get state(){return state;},save,store,startLevel,openMenu,update,useCmd,sendTroops,renderCmds,renderShop,CMD,SHOP,endLevel,checkEnd};
+window.__HX={task,renderTasks,openMap,get tab(){return tab;},renderMap,WORLDS,get L(){return L;},get state(){return state;},save,store,startLevel,openMenu,update,useCmd,sendTroops,renderCmds,renderShop,CMD,SHOP,endLevel,checkEnd};
 })();
 </script>
 </body>
